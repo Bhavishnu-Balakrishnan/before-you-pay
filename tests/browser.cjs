@@ -3,6 +3,7 @@ const http = require("node:http");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { chromium, devices } = require("playwright-core");
+const QRCode = require("qrcode");
 
 const repo = path.resolve(__dirname, "..");
 const paymentURL = "https://siportal.sebi.gov.in/intermediary/sebi-check";
@@ -14,6 +15,9 @@ const assets = {
   "offer.html": "text/html",
   "offer.css": "text/css",
   "offer.js": "text/javascript",
+  "qr.js": "text/javascript",
+  "classifier.js": "text/javascript",
+  "classifier.json": "application/json",
   "analysis.py": "text/plain",
   "streamlit_app.py": "text/plain",
 };
@@ -97,8 +101,8 @@ async function browserRegressions(context, url) {
   const image = page.getByLabel("Add a screenshot");
   const editor = page.getByRole("textbox", { name: "Message" });
   const submit = page.getByRole("button", { name: "Check message" });
-  const result = page.locator(".result-card");
-  const firstLink = page.locator(".first-check");
+  const result = page.locator("#message-panel .result-card");
+  const firstLink = result.locator(".first-check");
   try {
     await page.getByRole("heading", { name: "Before You Pay", level: 1, exact: true }).waitFor({ timeout: 100_000 });
   } catch (error) {
@@ -166,7 +170,7 @@ async function browserRegressions(context, url) {
     const quotes = await check(request + " " + secret + ". Pay the fee.", "Keep this code private", paymentURL);
     assert.equal(quotes[0], request);
     assert.ok(!(await result.textContent()).includes(secret));
-    assert.match(await page.locator(".guidance").textContent(), /official app or a contact you already trust/);
+    assert.match(await result.locator(".guidance").textContent(), /official app or a contact you already trust/);
     assert.equal(await page.locator(".official-checks").getAttribute("data-secondary"), "true");
   }
   assert.deepEqual(
@@ -174,7 +178,7 @@ async function browserRegressions(context, url) {
     ["Upload a copy of your Aadhaar card"],
   );
   assert.ok(!(await result.textContent()).includes("0000"));
-  assert.match(await page.locator(".guidance").textContent(), /verification from the official service/);
+  assert.match(await result.locator(".guidance").textContent(), /verification from the official service/);
   console.log("PASS private-code and identity guidance, neutral reminders, plain text, and warning priority");
 
   assert.deepEqual(
@@ -290,6 +294,59 @@ async function browserRegressions(context, url) {
   assert.equal(await editor.inputValue(), current);
   console.log("PASS late OCR is ignored after typing, choosing a sample, or replacing the image");
 
+  const optional = page.getByRole("checkbox", { name: /Extra sentence check/ });
+  const modelQuote = result.locator(".review-evidence q");
+  const hint = "Put the onboarding client on your phone before the call.";
+  assert.equal(await optional.isChecked(), false);
+  await check(hint, "Verify independently", appURL);
+  assert.equal(await modelQuote.isVisible(), false);
+  assert.equal(requests.some((request) => request.url().endsWith("/classifier.json")), false);
+
+  await optional.check();
+  await page.route("**/classifier.json", (route) => route.abort());
+  await checkDraft("Verify independently", appURL);
+  await page.getByText("Extra sentence check unavailable.").waitFor();
+  assert.equal(await modelQuote.isVisible(), false);
+  await page.unroute("**/classifier.json");
+
+  let releaseModel;
+  await page.route("**/classifier.json", async (route) => {
+    await new Promise((resolve) => { releaseModel = resolve; });
+    await route.continue();
+  });
+  const modelRequest = page.waitForRequest("**/classifier.json");
+  await checkDraft("Verify independently", appURL);
+  await modelRequest;
+  await editor.fill("Keep your one-time code to yourself.");
+  await checkDraft("Verify independently", appURL);
+  const modelResponse = page.waitForResponse("**/classifier.json");
+  releaseModel();
+  await modelResponse;
+  await page.unroute("**/classifier.json");
+  assert.equal(await modelQuote.isVisible(), false);
+
+  await check(hint + " Cover the subscription charge before we renew your access.", "Verify independently", appURL);
+  await modelQuote.waitFor();
+  assert.equal(await modelQuote.count(), 1);
+  assert.equal(await modelQuote.textContent(), hint);
+  const modelImage = await fixture(page, "model-ocr.png", "image/png", [
+    "Put the onboarding client on your phone",
+    "before the call.",
+  ]);
+  await image.setInputFiles(modelImage);
+  await page.getByText("Screenshot text is ready.", { exact: false }).waitFor({ timeout: 75_000 });
+  assert.match(await editor.inputValue(), /Put the onboarding client on your phone/);
+  await editor.fill(hint);
+  await checkDraft("Verify independently", appURL);
+  await modelQuote.waitFor();
+  assert.equal(await modelQuote.textContent(), hint);
+  await check("Send me your OTP 246810.", "Keep this code private", appURL);
+  assert.equal(await modelQuote.isVisible(), false);
+  assert.ok(!(await result.textContent()).includes("246810"));
+  await optional.uncheck();
+  console.log("PASS optional classifier, exact extra sentence, edited OCR, safe reminders, stale hints and model-load fallback");
+
+  await editor.fill("Install this APK from our chat.");
   await checkDraft("Pause before installing", appURL);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   assert.deepEqual(errors, []);
@@ -310,7 +367,7 @@ async function staleAnalysisRegressions(context, url) {
   const page = await context.newPage();
   await page.goto(url + "offer.html");
   await page.evaluate(async ({ appURL, paymentURL, routine, suspicious }) => {
-    const { default: render } = await import("/offer.js");
+    const { default: render } = await import("/component.js");
     const host = document.body;
     const html = host.innerHTML;
     const data = {
@@ -338,7 +395,7 @@ async function staleAnalysisRegressions(context, url) {
   }, { appURL, paymentURL, routine, suspicious });
   const editor = page.getByRole("textbox", { name: "Message" });
   const button = page.getByRole("button", { name: "Check message" });
-  const result = page.locator(".result-card");
+  const result = page.locator("#message-panel .result-card");
   for (const edit of [
     () => editor.fill("A new draft"),
     () => page.getByRole("button", { name: "Routine example" }).click(),
@@ -365,9 +422,159 @@ async function staleAnalysisRegressions(context, url) {
   console.log("PASS delayed analysis is ignored after edits, samples, replacement images, and remounts");
 }
 
+async function qrRegressions(context, url) {
+  const page = await context.newPage();
+  const requests = [];
+  context.on("request", (request) => requests.push(request));
+  await page.addInitScript(() => {
+    const original = window.createImageBitmap;
+    window.qrDecodes = [];
+    window.createImageBitmap = async (file) => {
+      qrDecodes.push(file.name);
+      if (file.name === "late.png") await new Promise((resolve) => { window.releaseQr = resolve; });
+      const bitmap = await original(file);
+      if (file.name === "late.png") setTimeout(() => { window.lateBitmapDone = true; }, 0);
+      return bitmap;
+    };
+  });
+  await page.goto(url);
+  await page.getByRole("button", { name: "Inspect a UPI QR", exact: true }).click({ timeout: 100_000 });
+  const upload = page.getByLabel("Add a QR image");
+  const payload = page.getByRole("textbox", { name: "UPI payload" });
+  const message = page.getByRole("textbox", { name: /Message that came with the QR/ });
+  const inspect = page.getByRole("button", { name: "Inspect QR", exact: true });
+  const result = page.locator("#qr-result");
+  const status = page.locator("#qr-status");
+  const valid = "upi://pay?pa=willow-demo@example&pn=Willow+Demo&am=12.30&cu=INR";
+  const direction = "This requests an outgoing payment.";
+  const image = {
+    name: "qr.png", mimeType: "image/png", buffer: await QRCode.toBuffer(valid, { width: 420 }),
+  };
+  const fields = () => result.locator("dd").allTextContents();
+  async function paste(value, note = "") {
+    await payload.fill(value);
+    await message.fill(note);
+    await inspect.click();
+  }
+  await upload.setInputFiles(image);
+  await page.getByRole("heading", { name: "Payment details" }).waitFor();
+  const fromPng = await fields();
+  assert.deepEqual(fromPng, [direction, "willow-demo@example", "Willow Demo", "12.30 INR", "Payee unverified. The QR shows encoded details. Confirm who owns the UPI ID."]);
+  await paste(valid);
+  assert.deepEqual(await fields(), fromPng);
+  assert.deepEqual(await result.locator("a").evaluateAll((links) => links.map((link) => link.href)), [paymentURL]);
+  // Re-encode the PNG fixture as JPEG to exercise the real image validation and decoder.
+  const jpeg = await page.evaluate(async (source) => {
+    const bitmap = await createImageBitmap(await (await fetch(source)).blob());
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    canvas.getContext("2d").drawImage(bitmap, 0, 0);
+    bitmap.close();
+    return canvas.toDataURL("image/jpeg").split(",")[1];
+  }, "data:image/png;base64," + image.buffer.toString("base64"));
+  await upload.setInputFiles({ name: "qr.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpeg, "base64") });
+  await page.getByRole("heading", { name: "Payment details" }).waitFor();
+  assert.deepEqual(await fields(), fromPng);
+
+  await paste(valid.replace("&am=12.30", ""));
+  assert.equal((await fields())[3], "Amount not specified in the QR. Currency is INR.");
+  for (const [input, error] of [
+    ["upi://collect?pa=willow-demo@example", /Use a UPI payment QR/],
+    ["upi://pay?pa=not-an-address", /plausible UPI ID/],
+    ["upi://pay?pa=a@example&PA=b@example", /repeats the UPI ID/],
+    [valid + "&am=130", /repeats the amount/],
+    [valid.replace("12.30", "1e3"), /positive decimal/],
+    [valid.replace("12.30", "0.001"), /positive decimal/],
+    [valid.replace("INR", "USD"), /only supports INR/],
+    [valid + "&tn=%ZZ", /malformed URL encoding/],
+  ]) {
+    await paste(input);
+    await page.getByRole("heading", { name: "Couldn’t determine the payment direction." }).waitFor();
+    assert.match(await result.locator(".guidance").textContent(), error);
+    assert.match(await result.locator(".guidance").textContent(), /trusted UPI app/);
+    assert.equal(await result.locator("a:visible").count(), 0);
+  }
+
+  await paste(valid, "You will receive a refund. Pay ₹15.00 to Cedar Demo.");
+  await page.getByRole("heading", { name: "Pause. This QR asks you to pay." }).waitFor();
+  assert.deepEqual(await result.locator("q").allTextContents(), ["You will receive a refund.", "Pay ₹15.00 to Cedar Demo", "Pay ₹15.00"]);
+  assert.equal(await result.locator(".qr-evidence p").first().textContent(), direction);
+  await paste(valid, "Pay INR 12.3 to Willow Demo. Payee: willow-demo@example. A collect request is in your UPI app.");
+  assert.deepEqual(await result.locator("q").allTextContents(), []);
+  assert.match(await result.locator(".guidance").textContent(), /trusted UPI app/);
+  await paste(valid, "No reward has been promised. Amount: 12.30 or 15.00");
+  assert.deepEqual(await result.locator("q").allTextContents(), []);
+  await paste(valid, "If you scan this QR you will receive 500 rupees. Pay 15.00 rupees.");
+  await page.getByRole("heading", { name: "Pause. This QR asks you to pay." }).waitFor();
+  assert.deepEqual(await result.locator("q").allTextContents(), [
+    "If you scan this QR you will receive 500 rupees.", "Pay 15.00 rupees",
+  ]);
+  await paste(valid, "If you scan this QR you will receive ₹500 into your account.");
+  await page.getByRole("heading", { name: "Pause. This QR asks you to pay." }).waitFor();
+  await paste(valid.replace("Willow+Demo", "%3Cimg%20src%3Dhttps%3A%2F%2Fexample.invalid%3E") + "&url=https%3A%2F%2Fexample.invalid");
+  assert.equal((await fields())[2], "<img src=https://example.invalid>");
+  assert.equal(await result.locator("img").count(), 0);
+
+  await upload.setInputFiles({
+    name: "unsupported-qr.png", mimeType: "image/png", buffer: await QRCode.toBuffer("https://example.invalid/test"),
+  });
+  await page.getByRole("heading", { name: "Couldn’t determine the payment direction." }).waitFor();
+  const blank = await fixture(page, "blank-qr.png", "image/png", []);
+  await upload.setInputFiles(blank);
+  await status.filter({ hasText: "Crop around one QR" }).waitFor();
+  assert.equal(await result.isVisible(), false);
+  assert.equal(await payload.inputValue(), "");
+  const decodedBefore = await page.evaluate(() => qrDecodes.length);
+  await upload.setInputFiles({ name: "oversized-qr.png", mimeType: "image/png", buffer: pngHeader(5000, 4000) });
+  await status.filter({ hasText: "16 megapixels" }).waitFor();
+  assert.equal(await page.evaluate(() => qrDecodes.length), decodedBefore);
+
+  await paste(valid);
+  await upload.setInputFiles({ ...image, name: "late.png" });
+  await page.waitForFunction(() => typeof window.releaseQr === "function");
+  assert.equal(await inspect.isDisabled(), true);
+  assert.equal(await result.isVisible(), false);
+  const replacement = valid.replace("willow-demo", "cedar-demo");
+  await paste(replacement);
+  await page.evaluate(() => window.releaseQr());
+  await page.waitForFunction(() => window.lateBitmapDone === true);
+  assert.equal(await payload.inputValue(), replacement);
+  assert.equal((await fields())[1], "cedar-demo@example");
+  await upload.setInputFiles({ ...image, name: "fresh.png" });
+  await page.getByRole("heading", { name: "Payment details" }).waitFor();
+  assert.deepEqual(await fields(), fromPng);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.ok(requests.every((request) => request.method() === "GET" && !request.postData()));
+  assert.ok(requests.every((request) => !/example\.invalid|willow-demo|cedar-demo/.test(request.url())));
+  console.log("PASS QR PNG/JPEG and paste match, invalid and ambiguous payloads, conflict guidance, stale uploads, privacy");
+}
+
+async function classifierParity(context, url) {
+  const page = await context.newPage();
+  await page.goto(url + "offer.html");
+  const cases = JSON.parse(await fs.readFile(path.join(__dirname, "classifier-parity.json"), "utf8"));
+  const predictions = await page.evaluate(async (inputs) => {
+    const { classifySentence, loadClassifier } = await import("/classifier.js");
+    const model = await loadClassifier();
+    return inputs.map((text) => classifySentence(text, model));
+  }, cases.map(({ text }) => text));
+  for (let index = 0; index < cases.length; index++) {
+    assert.equal(predictions[index].label, cases[index].label);
+    for (let label = 0; label < cases[index].probabilities.length; label++) {
+      assert.ok(Math.abs(predictions[index].probabilities[label] - cases[index].probabilities[label]) < 1e-8);
+    }
+  }
+  console.log("PASS Python and browser classifier predictions agree on " + cases.length + " fixed sentences");
+}
+
 async function main() {
   const server = http.createServer(async (request, response) => {
     const asset = new URL(request.url, "http://localhost").pathname.slice(1) || "index.html";
+    if (asset === "component.js") {
+      const sources = await Promise.all(["qr.js", "classifier.js", "offer.js"].map((file) => fs.readFile(path.join(repo, file), "utf8")));
+      return response.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" }).end(sources.join("\n"));
+    }
     if (!Object.hasOwn(assets, asset)) return response.writeHead(404).end();
     try {
       const payload = await fs.readFile(path.join(repo, asset));
@@ -382,8 +589,13 @@ async function main() {
   try {
     browser = await chromium.launch({ channel: "chrome", headless: true });
     const settings = { ...devices["iPhone 13"], browserName: "chromium" };
-    await browserRegressions(await browser.newContext(settings), process.argv[2] || localURL);
-    await staleAnalysisRegressions(await browser.newContext(settings), localURL);
+    const target = process.argv[2] || localURL;
+    await qrRegressions(await browser.newContext(settings), target);
+    if (!process.env.BYP_QR_ONLY) {
+      await classifierParity(await browser.newContext(settings), localURL);
+      await browserRegressions(await browser.newContext(settings), target);
+      await staleAnalysisRegressions(await browser.newContext(settings), localURL);
+    }
   } finally {
     if (browser) await browser.close();
     server.close();

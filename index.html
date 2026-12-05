@@ -6,7 +6,7 @@
     <title>Before You Pay</title>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.css">
-    <meta name="description" content="Check messages and screenshots for risky requests.">
+    <meta name="description" content="Check trading messages and inspect UPI payment QR codes.">
     <meta name="referrer" content="no-referrer">
     <style>
       html, body { background: #f5f6ee; margin: 0; }
@@ -28,7 +28,7 @@
           const entrypoint = "streamlit_app.py";
           const app = document.querySelector("#app");
           const files = Object.fromEntries(
-            [entrypoint, "analysis.py", "offer.html", "offer.css", "offer.js"]
+            [entrypoint, "analysis.py", "offer.html", "offer.css", "qr.js", "classifier.js", "offer.js"]
               .map((name) => [name, { url: new URL(name, document.baseURI).href }]),
           );
           mount({

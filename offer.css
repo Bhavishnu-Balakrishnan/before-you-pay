@@ -29,6 +29,26 @@
   line-height: 1.02;
   margin: 0;
 }
+.tool-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .45rem;
+  margin-bottom: .75rem;
+}
+.tool-choice button {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--forest);
+  border-radius: 9px;
+  font-weight: 700;
+  min-height: 44px;
+  padding: .4rem;
+  cursor: pointer;
+}
+.tool-choice [aria-pressed="true"] {
+  background: var(--forest);
+  color: white;
+}
 .guidance {
   color: var(--muted);
   line-height: 1.5;
@@ -130,6 +150,16 @@ textarea {
   text-decoration: underline;
   text-underline-offset: .2em;
 }
+.review-option {
+  align-items: center;
+  color: var(--muted);
+  cursor: pointer;
+  display: flex;
+  font-size: .85rem;
+  gap: .45rem;
+  margin: 0 0 .65rem;
+  min-height: 36px;
+}
 .primary, .first-check {
   align-items: center;
   background: var(--forest);
@@ -203,19 +233,19 @@ textarea {
   font-size: .97rem;
   margin: 0 0 .55rem;
 }
-.quotes { list-style: none; margin: 0; padding: 0; }
-.quotes li {
+.quotes, .qr-evidence { list-style: none; margin: 0; padding: 0; }
+.quotes li, .qr-evidence li {
   border-left: 3px solid #bc7359;
   margin: .55rem 0;
   padding-left: .7rem;
 }
-.quotes q {
+.quotes q, .qr-evidence q, .review-evidence q {
   color: var(--ink);
   font-size: .92rem;
   font-weight: 750;
   white-space: pre-wrap;
 }
-.quotes p {
+.quotes p, .qr-evidence p, .review-evidence p {
   color: var(--muted);
   font-size: .86rem;
   line-height: 1.45;
@@ -232,6 +262,12 @@ textarea {
 .extracted dt { color: var(--muted); }
 .extracted dd { font-weight: 650; margin: 0; white-space: pre-wrap; }
 footer { color: var(--muted); font-size: .79rem; padding: .85rem 0 .25rem; }
+.qr-companion, .qr-submit, .qr-check { margin-top: .8rem; }
+.review-status { padding: 0 clamp(.9rem, 3.5vw, 1.5rem); }
+.qr-companion span { font-weight: 400; color: var(--muted); }
+#qr-panel textarea { min-height: 3.5rem; }
+#qr-result .fields:has(.qr-details[hidden]) { display: none; }
+#qr-result:has(.qr-details[hidden]) .result-intro { border-radius: 17px; }
 
 @media (max-width: 450px) {
   .intro { padding-top: .65rem; }

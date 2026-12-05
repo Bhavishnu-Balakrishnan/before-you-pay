@@ -2,7 +2,12 @@
   <header class="intro">
     <h1>Before You Pay</h1>
   </header>
+  <nav class="tool-choice" aria-label="Choose a check">
+    <button type="button" aria-controls="message-panel" aria-pressed="true">Check a message</button>
+    <button type="button" aria-controls="qr-panel" aria-pressed="false">Inspect a UPI QR</button>
+  </nav>
 
+  <div id="message-panel">
   <form class="input-card" novalidate>
     <div class="screenshot">
       <div>
@@ -22,6 +27,7 @@
       <button type="button" class="sample" data-sample="suspicious">Suspicious example</button>
       <button type="button" class="sample" data-sample="routine">Routine example</button>
     </div>
+    <label class="review-option"><input type="checkbox" id="review-option"> Extra sentence check (experimental)</label>
     <button class="primary" type="submit">Check message <span aria-hidden="true">→</span></button>
     <p class="form-feedback" role="status"></p>
   </form>
@@ -40,10 +46,55 @@
       <h3>What stood out</h3>
       <ul class="quotes"></ul>
     </div>
+    <div class="evidence review-evidence" hidden>
+      <h3>Worth reviewing</h3>
+      <q></q>
+      <p></p>
+    </div>
+    <p class="notice review-status" role="status"></p>
     <div class="fields">
       <h3>What the message says</h3>
       <dl class="extracted"></dl>
     </div>
   </section>
+  </div>
+
+  <div id="qr-panel" hidden>
+    <form class="input-card" novalidate>
+      <div class="screenshot">
+        <div>
+          <label class="field-label" for="qr-image">Add a QR image</label>
+          <p class="field-hint" id="qr-image-hint">PNG or JPEG · up to 10 MB and 16 megapixels</p>
+        </div>
+        <div class="upload-control">
+          <input type="file" id="qr-image" accept=".png,.jpg,.jpeg,image/png,image/jpeg" aria-describedby="qr-image-hint qr-status">
+          <span aria-hidden="true">Choose image <span class="upload-mark">↑</span></span>
+        </div>
+      </div>
+      <p class="notice" id="qr-status" role="status"></p>
+      <label class="field-label" for="qr-payload">UPI payload</label>
+      <textarea id="qr-payload" rows="2" spellcheck="false" autocapitalize="off" placeholder="upi://pay?…"></textarea>
+      <label class="field-label qr-companion" for="qr-message">Message that came with the QR <span>(optional)</span></label>
+      <textarea id="qr-message" rows="2" maxlength="2000" placeholder="Paste a redacted message."></textarea>
+      <button class="primary qr-submit" type="submit">Inspect QR <span aria-hidden="true">→</span></button>
+    </form>
+    <section class="result-card" id="qr-result" aria-labelledby="qr-heading" hidden>
+      <div class="result-intro">
+        <h2 id="qr-heading" tabindex="-1"></h2>
+        <p class="guidance"></p>
+        <ul class="qr-evidence"></ul>
+      </div>
+      <div class="fields">
+        <dl class="extracted qr-details">
+          <div><dt>Direction</dt><dd>This requests an outgoing payment.</dd></div>
+          <div><dt>UPI ID</dt><dd data-qr-field="payee"></dd></div>
+          <div><dt>Name on the QR</dt><dd data-qr-field="name"></dd></div>
+          <div><dt>Amount and currency</dt><dd data-qr-field="amount"></dd></div>
+          <div><dt>Verification</dt><dd>Payee unverified. The QR shows encoded details. Confirm who owns the UPI ID.</dd></div>
+        </dl>
+        <a class="first-check qr-check" target="_blank" rel="noopener noreferrer">Check investment payment with SEBI ↗</a>
+      </div>
+    </section>
+  </div>
   <footer>English only · Processed in your browser</footer>
 </div>

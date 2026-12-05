@@ -2,7 +2,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from analysis import SAMPLES, SEBI_LINKS, analyze_offer
+from analysis import SAMPLES, SEBI_LINKS, analyze_offer, review_candidates
 
 
 MAX_CHARS = 2000
@@ -24,6 +24,7 @@ def check_offer():
         st.session_state.checked_offer = {
             "id": request_id,
             **analyze_offer(text),
+            "reviewCandidates": list(review_candidates(text)) if submission.get("review") is True else None,
         }
 
 
@@ -31,7 +32,7 @@ offer_form = st.components.v2.component(
     "before_you_pay",
     html=(ASSETS / "offer.html").read_text(encoding="utf-8"),
     css=(ASSETS / "offer.css").read_text(encoding="utf-8"),
-    js=(ASSETS / "offer.js").read_text(encoding="utf-8"),
+    js="\n".join((ASSETS / asset).read_text(encoding="utf-8") for asset in ("qr.js", "classifier.js", "offer.js")),
 )
 offer_form(
     key="offer_form",

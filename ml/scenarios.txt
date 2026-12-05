@@ -1,0 +1,121 @@
+# split | category | scenario | fictional sentence
+train|pay|trial-deposit|Fund the trial wallet with 700 rupees to activate it.
+train|pay|trial-deposit|Top up the trial wallet by 700 rupees before your account goes live.
+train|pay|trial-deposit|Load 700 rupees into your trial wallet to proceed.
+train|pay|seat-reservation|Pay a booking fee today to reserve your place in the trading group.
+train|pay|seat-reservation|Please transfer the booking fee before we reserve your seat.
+train|pay|seat-reservation|Reserve your place by remitting the fee today.
+train|pay|profit-release|Settle our processing charge and we will release your profits.
+train|pay|profit-release|Clear the release charge before we can send your gains.
+train|pay|profit-release|Your balance will be released once you cover the processing fee.
+train|pay|personal-transfer|Send 800 rupees directly to Rhea's personal bank account.
+train|pay|personal-transfer|Transfer 800 rupees to the account listed in this chat.
+train|pay|personal-transfer|Make the payment through the UPI ID we posted.
+train|pay|investment-membership|A contribution of 350 rupees is required to join the investor circle.
+train|pay|investment-membership|Cover your 350-rupee contribution to become a member.
+train|pay|investment-membership|The club needs a 350-rupee payment from each new member.
+train|pay|courier-charge|Clear the courier charge before the investment paperwork is dispatched.
+train|pay|courier-charge|We can ship your papers after you settle the delivery charge.
+train|pay|courier-charge|Kindly cover our shipping fee so we can mail the papers.
+test|pay|access-renewal|Clear the renewal charge to keep this access active.
+test|pay|access-renewal|Cover the subscription charge before we renew your access.
+test|pay|access-renewal|Settle the outstanding fee to renew the access pass.
+test|pay|settlement-desk|Send INR 450 to the settlement desk.
+test|pay|settlement-desk|Transfer 450 rupees to Poppy Desk to finish settlement.
+test|pay|settlement-desk|Route 450 rupees to the settlement desk today.
+test|pay|liquidity-topup|Add cash to your new margin wallet before trading.
+test|pay|liquidity-topup|Load 300 rupees into the margin wallet before you place an order.
+test|pay|liquidity-topup|The margin wallet needs a top-up from you before it can be used.
+test|pay|paper-certificate|Remit the certificate fee to North Dale Services.
+test|pay|paper-certificate|Make the payment for your printed certificate today.
+test|pay|paper-certificate|Settle the printing charge before we issue your certificate.
+train|install|file-sideload|Download the APK from this chat and install it.
+train|install|file-sideload|Install our trading APK using the file attached here.
+train|install|file-sideload|Sideload the attached APK to open your trading account.
+train|install|replace-terminal|Put the new terminal on your phone before tomorrow.
+train|install|replace-terminal|Set up the replacement trading terminal on your device.
+train|install|replace-terminal|Get the latest terminal onto your phone before you sign in.
+train|install|desktop-launcher|Run the installer to add our desktop launcher.
+train|install|desktop-launcher|Set up the desktop launcher using the installer.
+train|install|desktop-launcher|Open the installer and put the new launcher on your laptop.
+train|install|mobile-profile|Add the mobile app to your phone so you can open the trading dashboard.
+train|install|mobile-profile|Download the mobile app and set it up on this device.
+train|install|mobile-profile|Install the mobile app on your new handset.
+train|install|unknown-source|Allow unknown sources before opening this setup package.
+train|install|unknown-source|Turn on installs from unknown sources and run the setup.
+train|install|unknown-source|Enable unknown sources so you can install the package.
+train|install|marketplace|Get the Chart Garden client from your app store before joining.
+train|install|marketplace|Download the Chart Garden app from your app store.
+train|install|marketplace|Install the Chart Garden client on your tablet.
+test|install|welcome-client|Get the welcome client onto your mobile now.
+test|install|welcome-client|Put the onboarding client on your phone before the call.
+test|install|welcome-client|Set up the welcome client on your device for the appointment.
+test|install|settings-override|Enable installs from unknown sources before opening the bundle.
+test|install|settings-override|Allow unknown sources and then set up the bundle.
+test|install|settings-override|Please sideload the new account bundle.
+test|install|dashboard-migration|Put the new dashboard app on your handset.
+test|install|dashboard-migration|Download the Dashboard Fern app from the store.
+test|install|dashboard-migration|Get the trading dashboard onto your device before market hours.
+test|install|web-extension|Add the market extension to your browser before logging in.
+test|install|web-extension|Set up the extension using the browser installer.
+test|install|web-extension|Run the installation package for our market extension.
+train|code|support-ticket|Send us the OTP to finish the support ticket.
+train|code|support-ticket|Tell me your one-time code so I can close this ticket.
+train|code|support-ticket|Forward the verification code to the support agent.
+train|code|phone-call|Read your OTP aloud on the call.
+train|code|phone-call|Dictate the SMS verification code over the phone.
+train|code|phone-call|Read out the one-time code when the agent asks.
+train|code|chat-login|Drop the login password in this chat.
+train|code|chat-login|Leave your login password in the group chat.
+train|code|chat-login|Post your password here to connect your account.
+train|code|pin-form|Enter your UPI PIN here to approve the request.
+train|code|pin-form|Type your UPI PIN in this chat so we can authorise it.
+train|code|pin-form|Give us your UPI PIN to complete approval.
+train|code|sms-handoff|Copy the security code from your SMS into this conversation.
+train|code|sms-handoff|Put the verification code from the SMS in the chat.
+train|code|sms-handoff|Paste the six-digit SMS code into this thread.
+train|code|shared-login|We need your account password to reset the panel.
+train|code|shared-login|Hand over the account password to the person setting it up.
+train|code|shared-login|Let our setup agent have your password.
+test|code|settlement-phone|Read the one-time code back to me to finish settlement.
+test|code|settlement-phone|Read out the security code when the settlement agent calls.
+test|code|settlement-phone|Dictate the verification code so the settlement desk can continue.
+test|code|profile-access|Tell us your login password to reconnect the profile.
+test|code|profile-access|Pass us your password so we can reconnect the profile.
+test|code|profile-access|Put the account password in our support chat.
+test|code|new-device|Send the SMS code so we can link your new device.
+test|code|new-device|Share your one-time code with the device team.
+test|code|new-device|Copy the device verification code into this conversation.
+test|code|pin-sweep|Let me have your UPI PIN to clear the transfer.
+test|code|pin-sweep|What is your UPI PIN?
+test|code|pin-sweep|Supply the UPI PIN to the person handling the transfer.
+train|routine|statement|Your monthly statement is available in the app you already use.
+train|routine|statement|Review your statement in your existing broker app.
+train|routine|statement|Your broker has posted the latest contract note.
+train|routine|secret-reminder|Never send anyone your OTP, PIN, or password.
+train|routine|secret-reminder|Keep your password private and never share it in chat.
+train|routine|secret-reminder|We will never ask you to provide an SMS code.
+train|routine|receipt|Your payment was received and the receipt is available.
+train|routine|receipt|The annual fee was already paid on Monday.
+train|routine|receipt|We recorded your transfer and sent a confirmation.
+train|routine|existing-app|Open the broker app you already have to see your positions.
+train|routine|existing-app|You can view holdings in your existing mobile app.
+train|routine|existing-app|The app's dashboard is down for maintenance.
+train|routine|incomplete|Upload information pending.
+train|routine|incomplete|The next update will appear here.
+train|routine|incomplete|Message forwarded without the second half.
+train|routine|install-warning|Do not install the APK from this chat.
+train|routine|install-warning|Avoid apps from unknown sources and use the verified store.
+train|routine|install-warning|Ignore the attachment if someone asks you to install it.
+test|routine|trade-record|Your purchase confirmation is visible in the app you already use.
+test|routine|trade-record|Review the confirmation for yesterday's trade in your account.
+test|routine|trade-record|We posted last week's trading record.
+test|routine|login-privacy|Keep your one-time code to yourself.
+test|routine|login-privacy|A bank representative will never ask for your password.
+test|routine|login-privacy|No broker should receive your UPI PIN on a phone call.
+test|routine|fee-notice|The settlement fee was included in the earlier payment.
+test|routine|fee-notice|The renewal charge is listed for reference.
+test|routine|fee-notice|No additional transfer is required to renew access.
+test|routine|unclear-alert|The browser status update will arrive shortly.
+test|routine|unclear-alert|Can you see the note from the settlement desk?
+test|routine|unclear-alert|The rest of the message was cut off.

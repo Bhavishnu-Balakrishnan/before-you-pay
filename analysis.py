@@ -232,14 +232,61 @@ def evidence_item(quote, explanation):
     return {"quote": quote, "explanation": explanation}
 
 
-def analyze_offer(message):
-    clauses = CLAUSE_BREAK.split(message)
+def private_code_request(clauses):
     code = first_active_match(REQUEST + rf"(?:{IDENTITY}\s+(?:and|or)\s+(?:your\s+)?)?{CODE}", clauses)
     if code is None:
         code = first_active_match(
             rf"\b(?:enter|type)\s+(?:your\s+|the\s+)?{CODE}(?=\s+(?:here|in (?:this|the) chat)\b)",
             clauses,
         )
+    return code
+
+
+def rule_request_types(message):
+    """Report the request types already found by the deterministic message checks."""
+    clauses = CLAUSE_BREAK.split(message)
+    kinds = []
+    recipients = payment_recipients(message, clauses)
+    if first_active_match(PAYMENT_REQUEST, clauses) or any(r.source == "transfer" for r in recipients) or any(
+        first_active_match(pattern, clauses) for pattern, _ in PAYMENT_RULES
+    ):
+        kinds.append("pay")
+    if first_active_match(INSTALL_REQUEST, clauses) or first_active_match(OFF_STORE, clauses):
+        kinds.append("install")
+    if private_code_request(clauses):
+        kinds.append("code")
+    return kinds
+
+
+def review_candidates(message):
+    # The optional hint quotes a whole sentence. Skip one that could expose a secret.
+    for part in re.split(rf"{SENTENCE_END}|[\n;]+", message, flags=re.IGNORECASE):
+        sentence = part.strip()
+        if not 8 <= len(sentence) <= 250 or re.search(r"[\x00-\x1f<>@=]", sentence):
+            continue
+        if re.match(
+            r"(?:please\s+)?(?:never|do not|don[’']t|avoid)\b|"
+            r"keep\b.*\b(?:private|secret|to yourself)\b",
+            sentence,
+            re.IGNORECASE,
+        ):
+            continue
+        if secret := re.search(rf"{CODE}|{IDENTITY}", sentence, re.IGNORECASE):
+            if re.search(r"\d|[\"“”:=]", sentence):
+                continue
+            after = sentence[secret.end():].lstrip()
+            if after and not re.match(
+                r"[.!?,]|(?:back|aloud|to|in|into|with|over|when|so|from|here|for|before|and)\b",
+                after,
+                re.IGNORECASE,
+            ):
+                continue
+        yield {"sentence": sentence, "rules": rule_request_types(sentence)}
+
+
+def analyze_offer(message):
+    clauses = CLAUSE_BREAK.split(message)
+    code = private_code_request(clauses)
     identity = first_active_match(REQUEST + rf"(?:{CODE}\s+(?:and|or)\s+(?:your\s+)?)?{IDENTITY}", clauses)
     recipients = payment_recipients(message, clauses)
     conflict = recipient_conflict(recipients)

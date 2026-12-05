@@ -22,8 +22,8 @@ function jpegDimensions(bytes, data) {
   throw new Error("Invalid JPEG header");
 }
 
-async function screenshotProblem(file) {
-  if (file.size > fileLimit) return "The file is larger than 10 MB. Crop it or paste the message.";
+async function screenshotProblem(file, paste = "the message") {
+  if (file.size > fileLimit) return "The file is larger than 10 MB. Crop it or paste " + paste + ".";
   const data = new DataView(await file.arrayBuffer());
   const bytes = new Uint8Array(data.buffer);
   const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -36,19 +36,19 @@ async function screenshotProblem(file) {
   } else if (bytes[0] === 0xff && bytes[1] === 0xd8) {
     dimensions = jpegDimensions(bytes, data);
   } else {
-    return "Choose a PNG or JPEG. Crop a supported image or paste the message.";
+    return "Choose a PNG or JPEG. Crop a supported image or paste " + paste + ".";
   }
   const { width, height } = dimensions;
   if (!width || !height) throw new Error("Invalid image dimensions");
-  if (width > pixelLimit / height) return "The image is larger than 16 megapixels. Crop it or paste the message.";
+  if (width > pixelLimit / height) return "The image is larger than 16 megapixels. Crop it or paste " + paste + ".";
   return "";
 }
 
-async function readScreenshot(file, onProgress) {
+async function imageCanvas(file, maxSide) {
   const bitmap = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
   try {
-    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const drawing = canvas.getContext("2d");
@@ -58,7 +58,11 @@ async function readScreenshot(file, onProgress) {
   } finally {
     bitmap.close();
   }
+  return canvas;
+}
 
+async function readScreenshot(file, onProgress) {
+  const canvas = await imageCanvas(file, 2400);
   let worker;
   let timer;
   let finished = false;
@@ -96,21 +100,36 @@ async function readScreenshot(file, onProgress) {
 }
 
 function initOffer(root, config, submitCheck) {
-  const form = root.querySelector("form");
+  const panel = root.querySelector("#message-panel");
+  const form = panel.querySelector("form");
   const image = root.querySelector("#screenshot");
   const message = root.querySelector("#message");
   const status = root.querySelector("#image-status");
   const feedback = root.querySelector(".form-feedback");
-  const submit = root.querySelector(".primary");
-  const resultCard = root.querySelector(".result-card");
+  const submit = panel.querySelector(".primary");
+  const resultCard = panel.querySelector(".result-card");
   const heading = root.querySelector("#result-heading");
   const quotes = root.querySelector(".quotes");
   const fields = root.querySelector(".extracted");
+  const reviewOption = panel.querySelector("#review-option");
+  const reviewBox = resultCard.querySelector(".review-evidence");
+  const reviewStatus = resultCard.querySelector(".review-status");
   let draftRevision = 0;
   let pendingCheck = null;
+  let displayedCheck = null;
   let sendCheck = submitCheck;
 
   message.maxLength = config.maxChars;
+  initQr(root, config.links.payment);
+  const choices = [...root.querySelectorAll(".tool-choice button")];
+  for (const choice of choices) {
+    choice.addEventListener("click", () => {
+      for (const option of choices) {
+        option.setAttribute("aria-pressed", String(option === choice));
+        root.querySelector("#" + option.getAttribute("aria-controls")).hidden = option !== choice;
+      }
+    });
+  }
 
   function setNotice(text, attention = false) {
     status.textContent = text;
@@ -125,6 +144,10 @@ function initOffer(root, config, submitCheck) {
     resultCard.hidden = true;
     feedback.textContent = "";
     pendingCheck = null;
+    displayedCheck = null;
+    reviewBox.hidden = true;
+    reviewBox.querySelector("q").textContent = "";
+    reviewStatus.textContent = "";
     message.removeAttribute("aria-invalid");
   }
 
@@ -179,6 +202,7 @@ function initOffer(root, config, submitCheck) {
   });
 
   message.addEventListener("input", startDraft);
+  reviewOption.addEventListener("change", clearResult);
 
   for (const button of root.querySelectorAll(".sample")) {
     button.addEventListener("click", () => {
@@ -202,7 +226,7 @@ function initOffer(root, config, submitCheck) {
     const id = crypto.randomUUID();
     pendingCheck = { id, revision: draftRevision, text };
     feedback.textContent = "Checking the message…";
-    sendCheck("check", { id, text });
+    sendCheck("check", { id, text, review: reviewOption.checked });
   });
 
   function showResult(result) {
@@ -251,6 +275,19 @@ function initOffer(root, config, submitCheck) {
     resultCard.hidden = false;
   }
 
+  async function showReview(result) {
+    try {
+      const hint = await reviewSentence(result.reviewCandidates);
+      if (!hint || result.id !== displayedCheck) return;
+      const action = { code: "share a private code", install: "install an app", pay: "send money" }[hint.label];
+      reviewBox.querySelector("q").textContent = hint.sentence;
+      reviewBox.querySelector("p").textContent = "This sentence may ask you to " + action + ".";
+      reviewBox.hidden = false;
+    } catch {
+      if (result.id === displayedCheck) reviewStatus.textContent = "Extra sentence check unavailable.";
+    }
+  }
+
   return (data, setTriggerValue) => {
     sendCheck = setTriggerValue;
     const { result } = data;
@@ -258,8 +295,10 @@ function initOffer(root, config, submitCheck) {
         && pendingCheck.text === message.value.trim()) {
       pendingCheck = null;
       feedback.textContent = "";
+      displayedCheck = result.id;
       showResult(result);
-      heading.focus();
+      if (result.reviewCandidates) showReview(result);
+      if (!panel.hidden) heading.focus();
     }
   };
 }
