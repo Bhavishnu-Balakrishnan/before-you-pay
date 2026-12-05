@@ -1,14 +1,17 @@
 # Before You Pay
 
-A Streamlit prototype that helps users spot warning signs in WhatsApp trading offers and find official SEBI checks before sending money. The first demo uses rules and includes two sample messages. Use redacted text when trying your own message.
+A prototype for PromptWars Bengaluru. Check the moment a WhatsApp trading group asks you to install an app, send money, or share private information.
 
-## Run locally
+Add one cropped or redacted PNG or JPEG, review and edit the English text extracted by Tesseract.js, then check the offer. You can also paste a message or use either of the original samples. The same rules use exact quotes and put the relevant SEBI check first. [SEBI payment check](https://siportal.sebi.gov.in/intermediary/sebi-check) · [SEBI Investor Support](https://investor.sebi.gov.in/Investor-support.html)
+
+## Run the browser version locally
 
 ```powershell
-python -m pip install -r requirements.txt
-python -m streamlit run streamlit_app.py
+python -m http.server 8000
 ```
 
-## Publish the first demo
+Open [localhost:8000](http://localhost:8000). This runs the same Stlite app as GitHub Pages. It needs internet access to load Stlite and the OCR engine. Images and submitted text stay in the browser. The app ships English OCR and rule-based analysis.
 
-Enable GitHub Pages on the public repository. Choose **Deploy from a branch**, select `main` and `/ (root)`, then save. `index.html` uses Stlite to run the same Streamlit app in the browser. Message text stays in the browser in this version.
+## Publish
+
+GitHub Pages serves **main** from **/ (root)**. Test the feature branch in a signed-out browser before fast-forwarding main.

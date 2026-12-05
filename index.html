@@ -4,11 +4,43 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Before You Pay</title>
+    <link rel="icon" href="data:,">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.css">
-    <script type="module" src="https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.js"></script>
+    <meta name="description" content="Check what a WhatsApp trading offer is asking you to do, using a screenshot or pasted text.">
+    <meta name="referrer" content="no-referrer">
+    <style>
+      html, body { background: #f5f6ee; margin: 0; }
+      [data-testid="stAppViewContainer"], [data-testid="stMain"] { background: #f5f6ee; }
+      [data-testid="stHeader"] { display: none; }
+      [data-testid="stMainBlockContainer"] { padding: .7rem 1rem 1rem !important; }
+      #startup { color: #243e31; font: 1rem/1.5 system-ui, sans-serif; padding: 1rem; }
+    </style>
   </head>
   <body>
-    <streamlit-app src="./streamlit_app.py"></streamlit-app>
+    <div id="app"></div>
+    <p id="startup" role="status">Loading Before You Pay…</p>
     <noscript>Enable JavaScript to run Before You Pay in your browser.</noscript>
+    <script>
+      (async () => {
+        const startup = document.querySelector("#startup");
+        try {
+          const { mount } = await import("https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.js");
+          const entrypoint = "streamlit_app.py";
+          const app = document.querySelector("#app");
+          const files = Object.fromEntries(
+            [entrypoint, "analysis.py", "offer.html", "offer.css", "offer.js"]
+              .map((name) => [name, { url: new URL(name, document.baseURI).href }]),
+          );
+          mount({
+            entrypoint,
+            files,
+            streamlitConfig: { "client.toolbarMode": "minimal" },
+          }, app);
+          startup.hidden = true;
+        } catch {
+          startup.textContent = "Before You Pay couldn’t load. Check your connection and reload the page.";
+        }
+      })();
+    </script>
   </body>
 </html>
