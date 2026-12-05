@@ -1,6 +1,6 @@
 # Before You Pay
 
-A prototype for PromptWars Bengaluru. Check the moment a WhatsApp trading group asks you to install an app, send money, or share private information.
+Before You Pay helps you review messages, screenshots, and UPI QR codes before you send money, install an app, or share private information.
 
 Add one cropped or redacted PNG or JPEG, review and edit the English text extracted by Tesseract.js, then check the offer. You can also paste a message or use either of the original samples. The same rules use exact quotes and put the relevant SEBI check first. [SEBI payment check](https://siportal.sebi.gov.in/intermediary/sebi-check) · [SEBI Investor Support](https://investor.sebi.gov.in/Investor-support.html)
 
@@ -11,7 +11,7 @@ Screenshots have a 10 MB file limit and a 16 megapixel limit. The app checks the
 ## Run the browser version locally
 
 ```powershell
-python -m http.server 8000
+python -m http.server --bind 127.0.0.1 8000
 ```
 
 Open [localhost:8000](http://localhost:8000). This runs the same Stlite app as GitHub Pages. It needs internet access to download the Stlite runtime and the OCR and QR libraries. Images, messages, and payloads stay in the browser.
