@@ -1,12 +1,47 @@
 const tesseractBase = "https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/";
 const fileLimit = 10 * 1024 * 1024;
+const pixelLimit = 16_000_000;
 const sessions = new WeakMap();
 
-async function isSupportedImage(file) {
-  const bytes = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-  const png = [137, 80, 78, 71, 13, 10, 26, 10];
-  return png.every((byte, index) => bytes[index] === byte)
-    || (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255);
+function jpegDimensions(bytes, data) {
+  let offset = 2;
+  while (bytes[offset] === 0xff) {
+    while (bytes[offset] === 0xff) offset++;
+    const marker = bytes[offset++];
+    if (!marker || marker === 0xda || marker === 0xd9 || offset + 2 > bytes.length) break;
+    if (marker === 0x01) continue;
+    const length = data.getUint16(offset);
+    if (length < 2 || offset + length > bytes.length) break;
+    const frame = marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
+    if (frame) {
+      if (length < 8 || !bytes[offset + 7] || length !== 8 + 3 * bytes[offset + 7]) break;
+      return { width: data.getUint16(offset + 5), height: data.getUint16(offset + 3) };
+    }
+    offset += length;
+  }
+  throw new Error("Invalid JPEG header");
+}
+
+async function screenshotProblem(file) {
+  if (file.size > fileLimit) return "The file is larger than 10 MB. Crop it or paste the message.";
+  const data = new DataView(await file.arrayBuffer());
+  const bytes = new Uint8Array(data.buffer);
+  const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+  let dimensions;
+  if (pngSignature.every((byte, index) => bytes[index] === byte)) {
+    if (bytes.length < 33 || data.getUint32(8) !== 13 || data.getUint32(12) !== 0x49484452) {
+      throw new Error("Invalid PNG header");
+    }
+    dimensions = { width: data.getUint32(16), height: data.getUint32(20) };
+  } else if (bytes[0] === 0xff && bytes[1] === 0xd8) {
+    dimensions = jpegDimensions(bytes, data);
+  } else {
+    return "Choose a PNG or JPEG. Crop a supported image or paste the message.";
+  }
+  const { width, height } = dimensions;
+  if (!width || !height) throw new Error("Invalid image dimensions");
+  if (width > pixelLimit / height) return "The image is larger than 16 megapixels. Crop it or paste the message.";
+  return "";
 }
 
 async function readScreenshot(file, onProgress) {
@@ -69,10 +104,10 @@ function initOffer(root, config, submitCheck) {
   const submit = root.querySelector(".primary");
   const resultCard = root.querySelector(".result-card");
   const heading = root.querySelector("#result-heading");
-  let currentImage = 0;
+  const quotes = root.querySelector(".quotes");
+  const fields = root.querySelector(".extracted");
+  let draftRevision = 0;
   let pendingCheck = null;
-  let renderedCheck = null;
-  let lastRequest = 0;
   let sendCheck = submitCheck;
 
   message.maxLength = config.maxChars;
@@ -83,73 +118,72 @@ function initOffer(root, config, submitCheck) {
   }
 
   function clearResult() {
+    if (!resultCard.hidden) {
+      quotes.replaceChildren();
+      fields.replaceChildren();
+    }
     resultCard.hidden = true;
     feedback.textContent = "";
     pendingCheck = null;
     message.removeAttribute("aria-invalid");
   }
 
-  function replaceDraft(text) {
-    message.value = text.slice(0, config.maxChars);
+  function startDraft() {
+    draftRevision++;
     clearResult();
+    submit.disabled = false;
+    setNotice("");
+    return draftRevision;
   }
 
   image.addEventListener("change", async () => {
     const file = image.files[0];
     if (!file) return;
     image.value = "";
-    const job = ++currentImage;
-    clearResult();
+    const revision = startDraft();
+    message.value = "";
     submit.disabled = true;
     setNotice("Reading the screenshot in your browser…");
     try {
-      if (file.size > fileLimit || !(await isSupportedImage(file))) {
-        if (job === currentImage) {
-          setNotice("Choose a PNG or JPEG up to 10 MB, or paste the message text below.", true);
-        }
+      const problem = await screenshotProblem(file);
+      if (revision !== draftRevision) return;
+      if (problem) {
+        setNotice("No text was read. " + problem, true);
         return;
       }
       const data = await readScreenshot(file, (progress) => {
-        if (job === currentImage) setNotice("Reading text… " + progress + "%");
+        if (revision === draftRevision) setNotice("Reading text… " + progress + "%");
       });
-      if (job !== currentImage) return;
+      if (revision !== draftRevision) return;
       const text = data.text.trim();
-      if (text) replaceDraft(text);
       const words = text.match(/[a-z]{2,}/gi) || [];
+      if (!words.length) {
+        setNotice("No readable text found. Crop to the message or paste the text below.", true);
+        return;
+      }
+      message.value = text.slice(0, config.maxChars);
       if (words.length < 3 || !Number.isFinite(data.confidence) || data.confidence < 70) {
-        setNotice(
-          text
-            ? "Some text may be unclear. Correct it below, crop the screenshot, or paste the message."
-            : "No readable text found. Crop to the message or paste the text below.",
-          true,
-        );
+        setNotice("Some text may be unclear. Correct it below, crop the screenshot, or paste the message.", true);
       } else if (text.length > config.maxChars) {
         setNotice("Only the first 2,000 characters fit. Crop to the request or edit the text below.", true);
       } else {
         setNotice("Screenshot text is ready. Check and edit it before you continue.");
       }
     } catch {
-      if (job === currentImage) setNotice("Couldn’t read this image. Try a clearer crop or paste the message text.", true);
+      if (revision === draftRevision) {
+        setNotice("No text was read from this image. Try a clearer crop or paste the message.", true);
+      }
     } finally {
-      if (job === currentImage) submit.disabled = false;
+      if (revision === draftRevision) submit.disabled = false;
     }
   });
 
-  message.addEventListener("input", () => {
-    clearResult();
-    if (submit.disabled) {
-      currentImage++;
-      submit.disabled = false;
-      setNotice("");
-    }
-  });
+  message.addEventListener("input", startDraft);
 
   for (const button of root.querySelectorAll(".sample")) {
     button.addEventListener("click", () => {
-      currentImage++;
-      submit.disabled = false;
-      setNotice("");
-      replaceDraft(config.samples[button.dataset.sample]);
+      startDraft();
+      message.value = config.samples[button.dataset.sample];
       message.focus();
     });
   }
@@ -165,18 +199,23 @@ function initOffer(root, config, submitCheck) {
       return;
     }
     clearResult();
-    lastRequest = Math.max(Date.now(), lastRequest + 1);
-    pendingCheck = lastRequest;
+    const id = crypto.randomUUID();
+    pendingCheck = { id, revision: draftRevision, text };
     feedback.textContent = "Checking the message…";
-    sendCheck("check", { id: lastRequest, text });
+    sendCheck("check", { id, text });
   });
 
   function showResult(result) {
     resultCard.dataset.pause = String(result.pause);
-    heading.textContent = result.pause ? "Pause before paying" : "Verify independently";
-    root.querySelector(".guidance").textContent = result.pause
-      ? "Hold off on sending money, installing an app, or sharing information. Check the request through SEBI."
-      : "Use SEBI to check the broker and any instructions before you act. A name in a message is only a claim.";
+    heading.textContent = result.heading;
+    root.querySelector(".guidance").textContent = result.guidance;
+    const advice = result.extraGuidance.map((text) => {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = text;
+      return paragraph;
+    });
+    root.querySelector(".extra-guidance").replaceChildren(...advice);
+    root.querySelector(".official-checks").dataset.secondary = String(result.linksSecondary);
 
     const first = config.links[result.firstCheck];
     const second = config.links[result.firstCheck === "payment" ? "app" : "payment"];
@@ -196,10 +235,10 @@ function initOffer(root, config, submitCheck) {
       item.append(citation, reason);
       return item;
     });
-    root.querySelector(".quotes").replaceChildren(...items);
+    quotes.replaceChildren(...items);
     root.querySelector(".evidence").hidden = items.length === 0;
 
-    const fields = Object.entries(result.fields).map(([name, value]) => {
+    const rows = Object.entries(result.fields).map(([name, value]) => {
       const row = document.createElement("div");
       const term = document.createElement("dt");
       const detail = document.createElement("dd");
@@ -208,22 +247,15 @@ function initOffer(root, config, submitCheck) {
       row.append(term, detail);
       return row;
     });
-    root.querySelector(".extracted").replaceChildren(...fields);
+    fields.replaceChildren(...rows);
     resultCard.hidden = false;
   }
 
-  // Restore the submitted draft if Streamlit remounts the component during a rerun.
-  if (config.result) {
-    replaceDraft(config.result.text);
-    lastRequest = config.result.id;
-    renderedCheck = config.result.id;
-    showResult(config.result);
-  }
   return (data, setTriggerValue) => {
     sendCheck = setTriggerValue;
     const { result } = data;
-    if (result && pendingCheck === result.id && result.id !== renderedCheck) {
-      renderedCheck = result.id;
+    if (result && pendingCheck?.id === result.id && pendingCheck.revision === draftRevision
+        && pendingCheck.text === message.value.trim()) {
       pendingCheck = null;
       feedback.textContent = "";
       showResult(result);

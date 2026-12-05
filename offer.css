@@ -184,6 +184,20 @@ textarea::placeholder { color: #59645a; }
   gap: .2rem .8rem;
   margin-top: .65rem;
 }
+.extra-guidance p {
+  color: var(--muted);
+  line-height: 1.45;
+  margin: .45rem 0 0;
+}
+.official-checks[data-secondary="true"] .first-check {
+  background: transparent;
+  color: var(--forest);
+  font-size: .82rem;
+  min-height: 44px;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
 .second-check {
   align-items: center;
   color: var(--forest);
