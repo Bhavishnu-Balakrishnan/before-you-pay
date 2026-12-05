@@ -1,15 +1,13 @@
 <div class="offer-app">
   <header class="intro">
-    <div class="site-name">Before You Pay</div>
-    <h1>Check a WhatsApp<br class="wide-only"> trading offer</h1>
-    <p>Spot what the group is asking you to do before you install an app, send money, or share personal details.</p>
+    <h1>Before You Pay</h1>
   </header>
 
   <form class="input-card" novalidate>
     <div class="screenshot">
       <div>
         <label class="field-label" for="screenshot">Add a screenshot</label>
-        <p class="field-hint" id="image-hint">One cropped or redacted PNG or JPEG, up to 10 MB and 16 megapixels.</p>
+        <p class="field-hint" id="image-hint">Redacted PNG or JPEG · up to 10 MB and 16 megapixels</p>
       </div>
       <div class="upload-control">
         <input type="file" id="screenshot" accept=".png,.jpg,.jpeg,image/png,image/jpeg" aria-describedby="image-hint image-status">
@@ -17,15 +15,14 @@
       </div>
     </div>
     <p id="image-status" class="notice" role="status"></p>
-    <label class="field-label" for="message">Trading message</label>
-    <p class="field-hint" id="text-hint">Paste text or edit what the screenshot reader finds.</p>
-    <textarea id="message" rows="4" spellcheck="false" aria-describedby="text-hint" placeholder="Include the line where they ask you to act. Remove any private details."></textarea>
+    <label class="field-label" for="message">Message</label>
+    <p class="field-hint" id="text-hint">Paste a redacted message or edit the text from your screenshot.</p>
+    <textarea id="message" rows="4" spellcheck="false" aria-describedby="text-hint"></textarea>
     <div class="sample-row">
-      <span>Try a sample</span>
-      <button type="button" class="sample" data-sample="suspicious">Suspicious offer</button>
-      <button type="button" class="sample" data-sample="routine">Routine broker message</button>
+      <button type="button" class="sample" data-sample="suspicious">Suspicious example</button>
+      <button type="button" class="sample" data-sample="routine">Routine example</button>
     </div>
-    <button class="primary" type="submit">Check this offer <span aria-hidden="true">→</span></button>
+    <button class="primary" type="submit">Check message <span aria-hidden="true">→</span></button>
     <p class="form-feedback" role="status"></p>
   </form>
 
@@ -48,5 +45,5 @@
       <dl class="extracted"></dl>
     </div>
   </section>
-  <footer>English screenshot reading and rule checks run in your browser.</footer>
+  <footer>English only · Processed in your browser</footer>
 </div>

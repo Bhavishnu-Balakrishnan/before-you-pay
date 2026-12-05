@@ -19,13 +19,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-.intro { padding: 1.25rem 0 1.2rem; }
-.site-name {
-  color: var(--forest);
-  font-size: .88rem;
-  font-weight: 750;
-  letter-spacing: .045em;
-}
+.intro { padding: 1.25rem 0 1rem; }
 .intro h1 {
   color: var(--forest);
   font-family: Georgia, "Times New Roman", serif;
@@ -33,9 +27,9 @@
   font-weight: 600;
   letter-spacing: -.045em;
   line-height: 1.02;
-  margin: .55rem 0 .65rem;
+  margin: 0;
 }
-.intro p, .guidance {
+.guidance {
   color: var(--muted);
   line-height: 1.5;
   margin: 0;
@@ -116,7 +110,6 @@ textarea {
   resize: vertical;
   width: 100%;
 }
-textarea::placeholder { color: #59645a; }
 .sample-row {
   align-items: center;
   color: var(--muted);
@@ -126,7 +119,6 @@ textarea::placeholder { color: #59645a; }
   gap: .25rem .55rem;
   margin: .4rem 0 .65rem;
 }
-.sample-row > span { flex-basis: 100%; }
 .sample {
   background: none;
   border: 0;
@@ -242,7 +234,6 @@ textarea::placeholder { color: #59645a; }
 footer { color: var(--muted); font-size: .79rem; padding: .85rem 0 .25rem; }
 
 @media (max-width: 450px) {
-  .wide-only { display: none; }
   .intro { padding-top: .65rem; }
   .screenshot { gap: .45rem .7rem; }
 }

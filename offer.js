@@ -193,7 +193,7 @@ function initOffer(root, config, submitCheck) {
     if (submit.disabled) return;
     const text = message.value.trim();
     if (!text) {
-      feedback.textContent = "Add a screenshot, paste a message, or choose a sample.";
+      feedback.textContent = "Add a screenshot, paste a message, or choose an example.";
       message.setAttribute("aria-invalid", "true");
       message.focus();
       return;

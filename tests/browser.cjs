@@ -95,12 +95,12 @@ async function browserRegressions(context, url) {
   });
   await page.goto(url);
   const image = page.getByLabel("Add a screenshot");
-  const editor = page.getByRole("textbox", { name: "Trading message" });
-  const submit = page.getByRole("button", { name: "Check this offer" });
+  const editor = page.getByRole("textbox", { name: "Message" });
+  const submit = page.getByRole("button", { name: "Check message" });
   const result = page.locator(".result-card");
   const firstLink = page.locator(".first-check");
   try {
-    await page.getByRole("heading", { name: "Check a WhatsApp trading offer" }).waitFor({ timeout: 100_000 });
+    await page.getByRole("heading", { name: "Before You Pay", level: 1, exact: true }).waitFor({ timeout: 100_000 });
   } catch (error) {
     console.error("Browser startup", {
       errors, failedRequests, body: (await page.locator("body").innerText()).slice(0, 1000),
@@ -128,18 +128,18 @@ async function browserRegressions(context, url) {
   }
 
   await submit.click();
-  await page.getByText("Add a screenshot, paste a message, or choose a sample.").waitFor();
+  await page.getByText("Add a screenshot, paste a message, or choose an example.").waitFor();
   assert.equal(await result.isVisible(), false);
   await editor.fill(" ");
   await submit.click();
   assert.equal(await result.isVisible(), false);
-  await page.getByRole("button", { name: "Routine broker message" }).click();
+  await page.getByRole("button", { name: "Routine example" }).click();
   assert.equal(await editor.inputValue(), routine);
   assert.deepEqual(await checkDraft("Verify independently", appURL), []);
   for (const label of ["Claimed broker", "App or install request", "Payment recipient"]) {
     assert.equal(await field(page, label).textContent(), "Not shown");
   }
-  await page.getByRole("button", { name: "Suspicious offer" }).click();
+  await page.getByRole("button", { name: "Suspicious example" }).click();
   assert.equal(await editor.inputValue(), suspicious);
   assert.ok((await checkDraft("Pause before paying", paymentURL)).includes("transfer money to a personal account"));
   await image.dispatchEvent("cancel");
@@ -278,7 +278,7 @@ async function browserRegressions(context, url) {
   assert.equal(await editor.inputValue(), routine);
   await checkDraft("Verify independently", appURL);
   await holdImage("sample.png");
-  await page.getByRole("button", { name: "Routine broker message" }).click();
+  await page.getByRole("button", { name: "Routine example" }).click();
   await finishHeldImage("sample.png");
   assert.equal(await editor.inputValue(), routine);
   await holdImage("older.png");
@@ -336,12 +336,12 @@ async function staleAnalysisRegressions(context, url) {
     };
     harness.remount();
   }, { appURL, paymentURL, routine, suspicious });
-  const editor = page.getByRole("textbox", { name: "Trading message" });
-  const button = page.getByRole("button", { name: "Check this offer" });
+  const editor = page.getByRole("textbox", { name: "Message" });
+  const button = page.getByRole("button", { name: "Check message" });
   const result = page.locator(".result-card");
   for (const edit of [
     () => editor.fill("A new draft"),
-    () => page.getByRole("button", { name: "Routine broker message" }).click(),
+    () => page.getByRole("button", { name: "Routine example" }).click(),
     () => page.getByLabel("Add a screenshot").setInputFiles({
       name: "new.txt", mimeType: "text/plain", buffer: Buffer.from("new"),
     }),
