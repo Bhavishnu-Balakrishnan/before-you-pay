@@ -17,13 +17,12 @@ def check_offer():
         return
     text = submission.get("text")
     request_id = submission.get("id")
-    if not isinstance(text, str) or type(request_id) is not int:
+    if not isinstance(text, str) or not isinstance(request_id, str) or len(request_id) != 36:
         return
     text = text[:MAX_CHARS].strip()
     if text:
         st.session_state.checked_offer = {
             "id": request_id,
-            "text": text,
             **analyze_offer(text),
         }
 
